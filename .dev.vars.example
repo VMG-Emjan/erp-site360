@@ -1,0 +1,10 @@
+# Ornek dosya. Kopyalayip .dev.vars olarak kaydedin ve kendi degerinizi yazin.
+# Uretimde bu deger platformun gizli degisken deposuna girilir, repoya yazilmaz.
+#
+# Periyodik tahakkuk motorunun dis zamanlayici ucunu (/api/tahakkuk/run) korur.
+# Deger tanimli degilse uc calismaz; istekler 503 ile reddedilir.
+TAHAKKUK_TRIGGER_SECRET=buraya-uzun-rastgele-bir-deger
+
+# Ilk platform yoneticisini olusturan /api/auth/kurulum ucunu korur.
+# Deger tanimli degilse uc 503 doner; yonetici olusturulduktan sonra uc kalici kapanir.
+ADMIN_BOOTSTRAP_SECRET=buraya-uzun-rastgele-bir-deger
