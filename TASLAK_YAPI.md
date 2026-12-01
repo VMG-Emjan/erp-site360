@@ -233,7 +233,6 @@ site360/
 ├── .dev.vars                     gizli anahtarlar — git'e girmez
 │
 ├── CLAUDE.md                     mimari + bozulmaması gereken kurallar
-├── DEVIR_NOTU.md                 5 Eylül devir notu: ne, neden, ne eksik
 ├── KURULUM.md                    sıfırdan kurulum
 └── README.md                     tahakkuk motorunun tam davranışı
 ```
@@ -428,6 +427,5 @@ Yanlış parola ile olmayan kullanıcı aynı hata mesajını alır.
 | Belge | Ne zaman okunur |
 |---|---|
 | `CLAUDE.md` | Kod değiştirmeden önce — bozulmaması gereken 9 kural ve tuzaklar |
-| `DEVIR_NOTU.md` | Projeyi devralırken — kararların gerekçesi, nasıl doğrulandığı |
 | `KURULUM.md` | Sıfırdan kurarken — adım adım + denenecek 2 dakikalık akış |
 | `README.md` | Tahakkuk motorunun tam davranışı, oran formülü, API ayrıntısı |
