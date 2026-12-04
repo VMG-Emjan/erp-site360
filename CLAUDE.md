@@ -1,196 +1,194 @@
 # CLAUDE.md
 
-Bu dosya, bu depoda çalışan Claude Code için rehberdir.
+This file is a guide for Claude Code working in this repository.
 
-## Proje nedir
+## What the project is
 
-Site360 — site ve apartman yönetimi paneli. **vinext** (Next.js uyumlu App
-Router) + React 19 + Tailwind 4, Cloudflare Worker üzerinde çalışır, OpenAI
-Sites üzerinde barındırılır. Veritabanı Cloudflare D1 (Drizzle ORM).
+Site360 — a management panel for residential complexes (sites) and apartment buildings. **vinext** (Next.js-compatible
+App Router) + React 19 + Tailwind 4, running on a Cloudflare Worker and hosted on OpenAI
+Sites. The database is Cloudflare D1 (Drizzle ORM).
 
-Uygulamanın büyük kısmı hâlâ sunum amaçlı **demo veridir**. Yakın zamanda
-eklenen **periyodik tahakkuk motoru** ise gerçek veritabanına yazar. Bu ayrım
-kritik: bir ekranın canlı mı demo mu olduğu ekrandaki rozetten (`CANLI VERİ` /
-`DEMO VERİ`) anlaşılır ve liste tek yerde tanımlıdır.
+Most of the application is still **demo data** for presentation purposes. The recently
+added **periodic accrual (tahakkuk) engine**, however, writes to the real database. This distinction
+is critical: whether a screen is live or demo can be seen from the badge on the screen (`CANLI VERİ` /
+`DEMO VERİ`), and the list is defined in one place.
 
-Sistem **çok kiracılıdır (multi-tenant)**: tek kurulum birden çok siteye
-hizmet eder. Tek giriş kapısı vardır; rol, kullanıcının hangi paneli
-göreceğini belirler.
+The system is **multi-tenant**: a single deployment serves
+many sites. There is a single login gate; the role determines which panel the user
+sees.
 
-| Rol | `site_id` | Panel |
+| Role | `site_id` | Panel |
 |---|---|---|
-| `platform_admin` | `_platform` | `/admin` — müşteri, büyüklük, tahsilat sağlığı |
-| `tenant_admin` / `tenant_user` | kiracının id'si | `/` — Site360 paneli, yalnız kendi sitesi |
+| `platform_admin` | `_platform` | `/admin` — customers, size, collection health |
+| `tenant_admin` / `tenant_user` | the tenant's id | `/` — Site360 panel, own site only |
 
-## Komutlar
+## Commands
 
 ```bash
-npm install          # Node >= 22.13 gerekir
-npm run dev          # yerel geliştirme (Miniflare D1 simüle edilir)
-npm run build        # derleme doğrulaması
-npm test             # build + 47 test (motor + izolasyon + D1 sınırı + render)
+npm install          # requires Node >= 22.13
+npm run dev          # local development (Miniflare simulates D1)
+npm run build        # build verification
+npm test             # build + 47 tests (engine + isolation + D1 limit + render)
 npm run lint         # eslint
-npm run db:generate  # şema değişince Drizzle migration üret
-npx tsc --noEmit     # tip kontrolü
+npm run db:generate  # generate a Drizzle migration when the schema changes
+npx tsc --noEmit     # type check
 ```
 
-`npx tsc --noEmit` üç eski uyarı verir (`cloudflare:workers`, `Fetcher`,
-`D1Database` bulunamadı). Bunlar şablondan gelir, Workers global tipleri
-yüklü değildir; **yeni hata değildir, düzeltme girişimi yapma.**
+`npx tsc --noEmit` gives three old warnings (`cloudflare:workers`, `Fetcher`,
+`D1Database` not found). These come from the template; the Workers global types are
+not installed; **they are not new errors, do not try to fix them.**
 
-## Mimari
+## Architecture
 
-### Ekranlar tek bileşenden dağıtılır
+### Screens are dispatched from a single component
 
-[`app/Site360App.tsx`](app/Site360App.tsx) tek bir istemci bileşenidir ve
-`screen.kind` alanına göre gövdeyi seçer. Menü ve rotalar
-[`app/site360-model.ts`](app/site360-model.ts) içinde veri olarak tanımlıdır
-(~90 ekran). Demo içerik [`app/site360-content.ts`](app/site360-content.ts)
-içindedir.
+[`app/Site360App.tsx`](app/Site360App.tsx) is a single client component and
+picks the body based on the `screen.kind` field. The menu and routes are defined as data in
+[`app/site360-model.ts`](app/site360-model.ts)
+(~90 screens). Demo content is in [`app/site360-content.ts`](app/site360-content.ts).
 
-Yönlendirme: `app/page.tsx` ve `app/[...slug]/page.tsx` sunucu bileşenidir,
-önce `requireTenantSession` ile oturumu doğrular, sonra o kiracının tahakkuk
-anlık görüntüsünü okuyup aynı SPA'ya `initialPath` ile verir. `/giris` ve
-`/admin` statik segment oldukları için catch-all rotanın önüne geçer.
+Routing: `app/page.tsx` and `app/[...slug]/page.tsx` are server components;
+they first verify the session with `requireTenantSession`, then read that tenant's accrual
+snapshot and pass it to the same SPA with `initialPath`. `/giris` and
+`/admin` take precedence over the catch-all route because they are static segments.
 
-### Kimlik ve kiracı sınırı
+### Identity and tenant boundary
 
-| Katman | Dosya | Kural |
+| Layer | File | Rule |
 |---|---|---|
-| Parola | `lib/auth/password.ts` | WebCrypto PBKDF2-SHA256. Workers'ta bcrypt yok. |
-| Oturum | `lib/auth/session.ts` | Çerezde ham jeton, D1'de yalnız SHA-256 özeti. |
-| Sunucu bileşeni kapısı | `lib/auth/guard.ts` | `requireTenantSession` / `requirePlatformSession` |
-| Rota kapısı | `lib/accrual/http.ts` | `withTenant` / `withPlatform` / `withSession` |
-| Daraltma | `lib/tenant/scope.ts` | `owned()` = kendi satırı · `shared()` = kendi + platform |
-| Platform metrikleri | `lib/platform/metrics.ts` | **Tek kiracılar-arası okuma.** Yalnız platform kapısından. |
+| Password | `lib/auth/password.ts` | WebCrypto PBKDF2-SHA256. No bcrypt on Workers. |
+| Session | `lib/auth/session.ts` | Raw token in the cookie, only the SHA-256 digest in D1. |
+| Server component guard | `lib/auth/guard.ts` | `requireTenantSession` / `requirePlatformSession` |
+| Route guard | `lib/accrual/http.ts` | `withTenant` / `withPlatform` / `withSession` |
+| Scoping | `lib/tenant/scope.ts` | `owned()` = own rows · `shared()` = own + platform |
+| Platform metrics | `lib/platform/metrics.ts` | **The only cross-tenant read.** Only behind the platform guard. |
 
-### Tahakkuk motoru — katmanlar
+### Accrual engine — layers
 
-| Katman | Dosya | Kural |
+| Layer | File | Rule |
 |---|---|---|
-| Saf çekirdek | `lib/accrual/engine.ts` | Veritabanı, ağ, global saat **yok**. Her şey argümandan gelir. |
-| Dönem/saat | `lib/period.ts` | Tüm zaman aritmetiği Europe/Istanbul'dan. Sunucunun yerel saati asla kullanılmaz. |
-| Kalıcılık | `lib/accrual/service.ts` | D1 okuma/yazma, atomik çalıştırma, geri alma, telafi, seed. |
-| Doğrulama | `lib/accrual/dto.ts` | Tarayıcıdan gelen hiçbir alan güvenilir değildir. |
-| Sunum verisi | `lib/accrual/snapshot.ts` | Sunucudan istemciye giden tek paket. |
-| Ekran eşlemesi | `app/live-screens.ts` | Canlı veriyi mevcut `TableConfig`/`ReportConfig` şekline çevirir. |
+| Pure core | `lib/accrual/engine.ts` | **No** database, network or global clock. Everything comes from arguments. |
+| Period/time | `lib/period.ts` | All time arithmetic in Europe/Istanbul. The server's local time is never used. |
+| Persistence | `lib/accrual/service.ts` | D1 reads/writes, atomic runs, reversal, catch-up, seed. |
+| Validation | `lib/accrual/dto.ts` | No field coming from the browser is trusted. |
+| Presentation data | `lib/accrual/snapshot.ts` | The single package sent from the server to the client. |
+| Screen mapping | `app/live-screens.ts` | Converts live data into the existing `TableConfig`/`ReportConfig` shape. |
 
-Yeni mantık yazarken: **hesaplama `engine.ts`'e, yan etki `service.ts`'e**
-gider. Motor saf kaldığı sürece `tests/accrual-engine.test.mjs` ile
-veritabanısız test edilebilir.
+When writing new logic: **calculation goes into `engine.ts`, side effects into `service.ts`**.
+As long as the engine stays pure, it can be tested without a database with
+`tests/accrual-engine.test.mjs`.
 
-## Bozmaman gereken değişmezler
+## Invariants you must not break
 
-0. **Kiracı kimliği daima oturumdan gelir.** İstek gövdesinden, sorgu
-   dizesinden veya çerezden `siteId` okuma. Kiracıya ait her sorgu
-   `owned()`/`shared()` ile daraltılır; daraltmasız tek sorgu bir sitenin
-   finansal verisini diğerine sızdırır. `tests/tenant-isolation.test.mjs`
-   `service.ts`'i tarayıp daraltmasız sorgu kalmadığını doğrular — yeni bir
-   kiracı tablosu eklediğinde `TENANT_TABLES` listesini güncelle.
+0. **The tenant ID always comes from the session.** Do not read `siteId` from the request body,
+   query string or cookie. Every tenant-owned query is scoped with
+   `owned()`/`shared()`; a single unscoped query leaks one site's financial data
+   to another. `tests/tenant-isolation.test.mjs` scans
+   `service.ts` and verifies that no unscoped query remains — when you add a new
+   tenant table, update the `TENANT_TABLES` list.
 
-1. **Mükerrer tahakkuk imkânsız olmalı.** `automation_period_locks` tablosunda
-   `(rule_id, period)` benzersizdir ve kilit satırı, fişlerle **aynı
-   `db.batch()`** içinde yazılır. Eşzamanlı ikinci çağrı UNIQUE ihlaliyle tüm
-   batch'i geri alır. Bunu "önce sorgula sonra yaz" ile değiştirme — yarış açar.
+1. **Double accrual must be impossible.** In the `automation_period_locks` table,
+   `(rule_id, period)` is unique, and the lock row is written in the **same
+   `db.batch()`** as the entries. A concurrent second call rolls back the whole
+   batch with a UNIQUE violation. Do not replace this with "query first, then write" — that opens a race.
 
-2. **Tüm PK'lar uygulama tarafında üretilen UUID metinleridir.** D1 batch'inde
-   `RETURNING id` sonucunu bir sonraki ifadeye taşıyamazsın; atomiklik buna
-   bağlı. `autoIncrement` ekleme.
+2. **All PKs are app-generated UUID strings.** In a D1 batch you
+   cannot carry a `RETURNING id` result to the next statement; atomicity depends
+   on this. Do not add `autoIncrement`.
 
-3. **Dönem anahtarı Europe/Istanbul'dan hesaplanır.** `periodOf(date)` kullan,
-   `date.getMonth()` kullanma. Workers UTC çalışır; 31 Ağustos 21:30 UTC =
-   1 Eylül Istanbul'dur.
+3. **The period key is computed in Europe/Istanbul.** Use `periodOf(date)`,
+   not `date.getMonth()`. Workers run in UTC; 31 August 21:30 UTC =
+   1 September in Istanbul.
 
-4. **Geri alma fiş silmez.** `reversed` işaretler, kilidi düşürür. Denetim izi
-   korunur; finans ekranları `reversed` kayıtları zaten dışlar.
+4. **Reversal does not delete entries.** It marks them `reversed` and drops the lock. The audit trail
+   is kept; the finance screens already exclude `reversed` records.
 
-5. **Oran kurala kopyalanmaz.** Kural `index_id` tutar, tutarı her seferinde
-   `index_rates`'ten hesaplar. Oranı kurala yazmak "tek yerden güncelleme"
-   özelliğini yok eder.
+5. **Rates are not copied into rules.** A rule holds `index_id` and computes the amount from
+   `index_rates` every time. Writing the rate into the rule destroys the "update in one place"
+   feature.
 
-6. **Oran değişikliği geriye dönük değildir.** Yazılmış fişler değişmez; ekran
-   hangi dönemlerin bayat kaldığını söyler. Sessizce geçmişi yeniden yazma.
+6. **Rate changes are not retroactive.** Entries already written do not change; the screen
+   says which periods are stale. Do not silently rewrite history.
 
-7. **Dış tetikleyici fail-closed.** `TAHAKKUK_TRIGGER_SECRET` tanımlı değilse
-   `/api/tahakkuk/run` 503 döner. Anahtarı sorgu dizesinden okuma — sorgu
-   dizeleri erişim günlüklerine düşer.
+7. **The external trigger fails closed.** If `TAHAKKUK_TRIGGER_SECRET` is not defined,
+   `/api/tahakkuk/run` returns 503. Do not read the key from the query string — query
+   strings end up in access logs.
 
-8. **D1 yoksa ekran çökmez.** `buildSnapshot` hatayı yakalar ve
-   `emptySnapshot(reason)` döner; ekranlar demo veriye düşer, tahakkuk ekranları
-   sebebi yazan uyarı gösterir. Bu davranışı testler doğruluyor.
+8. **Screens do not crash without D1.** `buildSnapshot` catches the error and
+   returns `emptySnapshot(reason)`; screens fall back to demo data, and the accrual screens
+   show a warning stating the reason. The tests verify this behaviour.
 
-## Tuzaklar
+## Pitfalls
 
-- **D1 tek ifadede en fazla 100 bağlı parametre kabul eder.** Sınır satır
-  değil PARAMETRE sayısıdır: 10 kolonlu bir tabloya 10 satırlık toplu INSERT
-  zaten tavandır. Aşınca hata `too many SQL variables` gelir ve tüm
-  `db.batch()` düşer — panel 200 döner ama bomboş açılır. Bir tabloya kolon
-  eklemek, ilgisiz görünen bir toplu yazmayı bozabilir. Çok satırlı yazmalar
-  ve uzun `IN (...)` listeleri `lib/d1.ts` içindeki `chunkForD1` ile
-  parçalanır; hesap `tests/d1-limits.test.mjs` ile sabitlenmiştir.
-- **Yeni seed edilen kiracıda telafi zorlanır.** Telafi kısıtlaması
-  (`CATCH_UP_THROTTLE_MS`) kurallardan önce yazılmış olabilir; bu durumda yeni
-  kiracının paneli kuralları olduğu hâlde 5 dakika boş görünür. `buildSnapshot`
-  seed gerçekten çalıştıysa `ensureCatchUp`'a `force` geçer.
-- **`ALTER TABLE` idempotent değildir.** `db/migrate.ts` `CREATE`/`DROP`
-  ifadelerini `IF [NOT] EXISTS`'e çevirir ama `ALTER TABLE ADD COLUMN` bunu
-  kabul etmez. Eşzamanlı iki istek aynı migration'ı başlatabildiği için "zaten
-  yapılmış" anlamına gelen hatalar (`duplicate column name` vb.) yutulur;
-  başka her hata yukarı fırlar.
-- **SQLite `ADD COLUMN ... NOT NULL` default'suz kabul etmez.** drizzle-kit
-  bunu üretir ve migration ilk satırda düşer. Elle DEFAULT verip ardından
-  UPDATE ile geri doldurmak gerekir; TypeScript şeması default'suz kalır ki
-  INSERT tipi `site_id` istemeye devam etsin. Örnek: `drizzle/0001_*.sql`.
-- **`cloudflare:workers` statik import edilmez.** Node'da (testlerde) çözülemez
-  ve tüm modül grafiğini çökertir. `db/index.ts` ve `lib/accrual/env.ts` bunu
-  dinamik import ile tembel yükler. `getDb()` bu yüzden `async`'tir.
-- **`lib/` içindeki içe aktarımlar `.ts` uzantılıdır** (`../period.ts`). Sebep:
-  `node --test` motor testlerini doğrudan çalıştırabilsin. `tsconfig.json`
-  içinde `allowImportingTsExtensions` bunun için açık.
-- **Şema otomatik uygulanır.** `db/migrate.ts`, `drizzle/*.sql` dosyalarını
-  derleme zamanında paketler ve uygulanmamışları çalıştırır (`_migrations`
-  tablosuyla takip). Bu şablon `wrangler.jsonc` kullanmadığı için yerelde şemayı
-  kuran başka mekanizma yoktur.
-- **Cron trigger tanımlanamaz.** `.openai/hosting.json` yalnız
-  `project_id`/`d1`/`r2` alır. Tam saatli çalışma dış tetikleyiciden gelir;
-  telafi taraması ise her sayfa isteğinde eksik dönemi kapatır.
-- **Gösterim tahsilatı uydurma veridir.** `ensureDemoCollections` geçmiş
-  fişlerin bir kısmını ödenmiş işaretler; motor kendiliğinden ödeme üretmez.
-  Gerçek tahsilat entegrasyonu yoktur.
-- **`.simulation-pill` bir yerde gizlidir** (`.bank-hero` içinde, mobilde).
-  Rozet görünmüyorsa önce CSS'e bak.
+- **D1 accepts at most 100 bound parameters per statement.** The limit is the number of
+  PARAMETERS, not rows: a 10-row bulk INSERT into a 10-column table is already
+  at the ceiling. When exceeded, the error is `too many SQL variables` and the whole
+  `db.batch()` fails — the panel returns 200 but opens completely empty. Adding a column
+  to a table can break a seemingly unrelated bulk write. Multi-row writes
+  and long `IN (...)` lists are split with `chunkForD1` in `lib/d1.ts`;
+  the calculation is pinned by `tests/d1-limits.test.mjs`.
+- **Catch-up is forced for a newly seeded tenant.** The catch-up throttle
+  (`CATCH_UP_THROTTLE_MS`) may have been written before the rules; in that case the new
+  tenant's panel looks empty for 5 minutes even though it has rules. `buildSnapshot`
+  passes `force` to `ensureCatchUp` if the seed actually ran.
+- **`ALTER TABLE` is not idempotent.** `db/migrate.ts` rewrites `CREATE`/`DROP`
+  statements to `IF [NOT] EXISTS`, but `ALTER TABLE ADD COLUMN` does not
+  accept this. Because two concurrent requests can start the same migration, errors meaning
+  "already applied" (`duplicate column name` etc.) are swallowed;
+  every other error is rethrown.
+- **SQLite does not accept `ADD COLUMN ... NOT NULL` without a default.** drizzle-kit
+  generates this and the migration fails on the first row. You need to set a DEFAULT by hand and then
+  backfill with UPDATE; the TypeScript schema stays without a default so that
+  the INSERT type keeps requiring `site_id`. Example: `drizzle/0001_*.sql`.
+- **`cloudflare:workers` is not imported statically.** It cannot be resolved in Node (in tests)
+  and crashes the whole module graph. `db/index.ts` and `lib/accrual/env.ts`
+  lazy-load it with a dynamic import. That is why `getDb()` is `async`.
+- **Imports inside `lib/` use the `.ts` extension** (`../period.ts`). Reason:
+  so that `node --test` can run the engine tests directly. `allowImportingTsExtensions`
+  is enabled in `tsconfig.json` for this.
+- **The schema is applied automatically.** `db/migrate.ts` bundles the `drizzle/*.sql` files
+  at build time and runs the ones not yet applied (tracked with the `_migrations`
+  table). Since this template does not use `wrangler.jsonc`, there is no other mechanism
+  that sets up the schema locally.
+- **Cron triggers cannot be defined.** `.openai/hosting.json` only accepts
+  `project_id`/`d1`/`r2`. Exact-time runs come from the external trigger;
+  the catch-up scan closes any missing period on every page request.
+- **Demo collections are fabricated data.** `ensureDemoCollections` marks some past
+  entries as paid; the engine does not generate payments by itself.
+  There is no real collection integration.
+- **`.simulation-pill` is hidden in one place** (inside `.bank-hero`, on mobile).
+  If the badge is not visible, check the CSS first.
 
-## Dış eylem kapısı
+## External action gate
 
-Bu depoda **`deploy` / `publish` komutlarını kendiliğinden çalıştırma.**
-`.openai/hosting.json` içindeki `project_id` gerçek bir Sites projesini işaret
-eder ve yayınlama geri alınamaz biçimde canlı siteyi değiştirir. Yayınlama
-yalnızca kullanıcı o oturumda açıkça istediğinde yapılır.
+In this repository, **do not run `deploy` / `publish` commands on your own.**
+The `project_id` in `.openai/hosting.json` points to a real Sites project,
+and publishing irreversibly changes the live site. Publishing is done
+only when the user explicitly asks for it in that session.
 
-Aynı şekilde `.dev.vars` dosyası gizli anahtar taşır, git tarafından yok
-sayılır ve içeriği hiçbir çıktıya, log'a veya commit'e yazılmaz. İki anahtar
-vardır ve ikisi de fail-closed'dır: `TAHAKKUK_TRIGGER_SECRET`
-(`/api/tahakkuk/run`) ve `ADMIN_BOOTSTRAP_SECRET` (`/api/auth/kurulum`).
-Kurulum ucu ayrıca ilk platform yöneticisi oluşturulduktan sonra kalıcı olarak
-kapanır.
+Likewise, the `.dev.vars` file holds secret keys, is ignored by git,
+and its contents are never written to any output, log or commit. There are two keys,
+and both fail closed: `TAHAKKUK_TRIGGER_SECRET`
+(`/api/tahakkuk/run`) and `ADMIN_BOOTSTRAP_SECRET` (`/api/auth/kurulum`).
+The setup endpoint also closes permanently once the first platform admin
+has been created.
 
-## Henüz yapılmamış — uydurma
+## Not built yet — do not invent it
 
-- **Platform defteri yok.** Abonelik, bize kesilen fatura, POS komisyonu ve
-  kar-zarar tabloları kurulmadı. `/admin` içindeki "Bizim alacağımız" kutusu
-  bu yüzden bilerek `BAĞLI DEĞİL` durumundadır. Oraya rakam yazmadan önce
-  `subscriptions` / `platform_invoices` / `pos_settlements` tablolarını kur.
-- **Ekran HTML doğrulaması kayboldu.** Panel oturum istediği ve Node test
-  ortamında D1 bulunmadığı için ~90 ekranın render testi yapılamıyor;
-  `tests/rendered-html.test.mjs` artık oturum kapısını ve giriş ekranını
-  doğruluyor. Gerçek ekran kapsamı için Miniflare destekli entegrasyon testi
-  gerekir.
-- **Giriş denemesi sınırlanmıyor.** Kaba kuvvet denemesine karşı hız sınırı
-  yok; kullanıcı sayımı sızdırmayan tek tip hata mesajı ve sabit zamanlı
-  parola karşılaştırması var, ama deneme sayacı yok.
+- **There is no platform ledger.** Subscription, invoices billed to us, POS commission and
+  profit/loss tables have not been built. That is why the "Bizim alacağımız" (what we are owed) box in `/admin`
+  is deliberately in the `BAĞLI DEĞİL` (not connected) state. Before writing figures there,
+  build the `subscriptions` / `platform_invoices` / `pos_settlements` tables.
+- **Screen HTML verification was lost.** Because the panel requires a session and the Node test
+  environment has no D1, render tests for the ~90 screens cannot be done;
+  `tests/rendered-html.test.mjs` now verifies the session gate and the login screen.
+  Real screen coverage requires a Miniflare-backed integration test.
+- **Login attempts are not limited.** There is no rate limit against brute-force attempts;
+  there is a uniform error message that does not leak user enumeration and a constant-time
+  password comparison, but no attempt counter.
 
-## Ayrıntılı belge
+## Detailed documentation
 
-Tahakkuk motorunun tam davranışı, API uçları, veri modeli ve kurulum adımları
-[`README.md`](README.md) → "Periyodik Tahakkuk Motoru" bölümünde. Yeni
-kurulum yapan için [`KURULUM.md`](KURULUM.md).
+The full behaviour of the accrual engine, API endpoints, data model and setup steps are in
+[`README.md`](README.md) → the "Periodic accrual engine" section. For a new
+setup, see [`KURULUM.md`](KURULUM.md).

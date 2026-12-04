@@ -296,7 +296,7 @@ This is a working prototype. One vertical runs end to end on real data: accrual 
 - **No Cloudflare Cron Triggers.** The hosting layer cannot configure them, so exact-time runs need an external scheduler.
 - **Template leftovers.** `app/chatgpt-auth.ts` and `examples/d1/` come from the starter template and are unused.
 
-## Further documentation (Turkish)
+## Further documentation
 
 - [KURULUM.md](KURULUM.md): step-by-step setup guide and a 2-minute walkthrough
 - [TASLAK_YAPI.md](TASLAK_YAPI.md): architecture overview, screen map, data model

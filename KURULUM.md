@@ -1,45 +1,45 @@
-# Site360 — Kurulum
+# Site360 — Setup
 
-Bu paket, Site360 yönetim panelinin **periyodik tahakkuk motoru** eklenmiş
-sürümüdür. Aşağıdaki adımlar sıfırdan çalışır hale getirir.
+This package is the version of the Site360 management panel with the **periodic accrual (tahakkuk) engine**
+added. The steps below get it running from scratch.
 
-Bu dosyayı Claude Code'a okutabilirsin: *"KURULUM.md dosyasını oku ve projeyi
-çalışır hale getir"* demen yeterli. Depoda ayrıca `CLAUDE.md` var; Claude Code
-onu otomatik okur ve mimariyi, bozulmaması gereken kuralları oradan öğrenir.
-
----
-
-## 0. Gereksinim
-
-- **Node.js 22.13 veya üstü** (`node -v` ile kontrol et)
-- Başka bir şey yok. Docker yok, veritabanı sunucusu yok, hesap yok.
-
-Veritabanı yerelde **otomatik simüle edilir** (Cloudflare Miniflare D1).
-Şema ve örnek veri ilk açılışta kendiliğinden kurulur.
+You can have Claude Code read this file: just say *"KURULUM.md dosyasını oku ve projeyi
+çalışır hale getir"* ("read KURULUM.md and get the project running"). The repository also has a `CLAUDE.md`; Claude Code
+reads it automatically and learns the architecture and the rules that must not be broken from there.
 
 ---
 
-## 1. Kur ve çalıştır
+## 0. Requirements
+
+- **Node.js 22.13 or newer** (check with `node -v`)
+- Nothing else. No Docker, no database server, no account.
+
+The database is **simulated automatically** locally (Cloudflare Miniflare D1).
+The schema and sample data are set up by themselves on first launch.
+
+---
+
+## 1. Install and run
 
 ```bash
 npm install
 npm run dev
 ```
 
-Terminalde çıkan adresi aç (genelde `http://localhost:3000`, port doluysa 3001).
+Open the address shown in the terminal (usually `http://localhost:3000`, or 3001 if the port is taken).
 
-Panel **oturum ister**: adresi açtığında `/giris` ekranına yönlenirsin. İlk
-kurulumda henüz hiç kullanıcı yoktur, aşağıdaki adımı yapman gerekir.
+The panel **requires a session**: when you open the address, you are redirected to the `/giris` (login) screen. On first
+setup there are no users yet, so you need to do the step below.
 
-### 1a. İlk platform yöneticisini oluştur
+### 1a. Create the first platform admin
 
-`.dev.vars` dosyasına bir kurulum anahtarı yaz (dosya git'e girmez):
+Write a setup key into the `.dev.vars` file (the file is not committed to git):
 
 ```
 ADMIN_BOOTSTRAP_SECRET=kendi-uzun-rastgele-degerin
 ```
 
-Sunucu çalışırken bir kez çağır:
+Call this once while the server is running:
 
 ```bash
 curl -X POST http://localhost:3000/api/auth/kurulum \
@@ -48,172 +48,172 @@ curl -X POST http://localhost:3000/api/auth/kurulum \
   -d '{"email":"admin@site360.local","password":"EnAz10Karakter1","displayName":"Platform Yonetimi"}'
 ```
 
-Bu uç üç kapıdan geçer: anahtar tanımlı değilse **503**, anahtar yanlışsa
-**401**, ve bir platform yöneticisi zaten varsa **kalıcı olarak 409** döner.
-Yani anahtar sonradan sızsa bile ikinci bir yönetici açılamaz.
+This endpoint has three gates: if no key is defined it returns **503**, if the key is wrong
+**401**, and if a platform admin already exists it **permanently returns 409**.
+So even if the key leaks later, a second admin cannot be created.
 
-Artık `/giris` ekranından bu hesapla girip **`/admin`** paneline ulaşırsın.
+You can now log in with this account from the `/giris` screen and reach the **`/admin`** panel.
 
-### 1b. İlk müşteriyi (siteyi) oluştur
+### 1b. Create the first customer (site)
 
-`/admin` → **＋ Yeni müşteri**. Site adı, şehir ve o sitenin ilk yöneticisinin
-e-posta + geçici parolası girilir. Kiracı kaydı ile site yöneticisi birlikte
-oluşturulur; yöneticisiz kiracı kimsenin giremediği ölü bir kayıt olurdu.
+`/admin` → **＋ Yeni müşteri** (new customer). Enter the site name, city and the e-mail + temporary password
+of that site's first manager. The tenant record and the site manager are created
+together; a tenant without a manager would be a dead record that nobody can log in to.
 
-Sonra o yöneticinin e-postasıyla `/giris`'ten gir — Site360 paneli açılır.
+Then log in from `/giris` with that manager's e-mail — the Site360 panel opens.
 
-**İlk panel açılışında otomatik olan üç şey** — hepsi tekrar çalıştırılabilir,
-ikinci kez bir şey bozmaz:
+**Three things that happen automatically on the first panel load** — all of them can be rerun;
+running them a second time breaks nothing:
 
-1. **Şema kurulur** — `drizzle/*.sql` uygulanır.
-2. **O kiracıya örnek veri yazılır** — 10 mesken, bir sabit endeks (SABIT-10),
-   3 otomatik kural. TÜFE endeksi kiracıya kopyalanmaz: platform kapsamında
-   tek satırdır ve tüm sitelere ortak görünür.
-3. **Geçmiş dönemler kapatılır** — kuralların başlangıcından bugüne kadarki tüm
-   tahakkuklar üretilir (yaklaşık 19 çalıştırma, 128 kayıt).
+1. **The schema is set up** — `drizzle/*.sql` is applied.
+2. **Sample data is written for that tenant** — 10 units (*mesken*), one fixed index (SABIT-10),
+   3 automatic rules. The TÜFE (CPI) index is not copied to the tenant: it is a single row
+   in the platform scope and is visible to all sites.
+3. **Past periods are closed** — all accruals from the rules' start up to today
+   are generated (about 19 runs, 128 records).
 
-Beklenen sonuç: anasayfada gerçek rakamlar görünür (sabit demo değerleri değil).
+Expected result: real figures appear on the home page (not fixed demo values).
 
 ---
 
-### Windows'ta klasör yolu kısa olsun
+### On Windows, keep the folder path short
 
-Projeyi **kısa bir yola** aç: `C:\site360` veya `C:\Users\<ad>\Desktop\site360` gibi.
+Open the project in a **short path**: such as `C:\site360` or `C:\Users\<ad>\Desktop\site360`.
 
-Windows'un 260 karakterlik yol sınırı yüzünden, proje derin bir klasördeyse
-yerel veritabanı dosyası (`.wrangler/state/v3/d1/...`) oluşturulamaz. Belirtisi:
-ekranlar açılır ama tahakkuk ekranı "D1 yerel veritabanı açılamadı" der ve
-kayıt sayıları sıfır görünür. Çözüm: projeyi daha kısa bir klasöre taşıyıp
-`npm run dev` komutunu yeniden çalıştırmak.
+Because of Windows' 260-character path limit, if the project is in a deep folder
+the local database file (`.wrangler/state/v3/d1/...`) cannot be created. Symptom:
+screens open, but the accrual screen says "D1 yerel veritabanı açılamadı" (D1 local database could not be opened) and
+record counts show zero. Fix: move the project to a shorter folder and run
+`npm run dev` again.
 
-## 2. Nereye bakmalı
+## 2. Where to look
 
-| Ekran | Yol | Ne görürsün |
+| Screen | Path | What you see |
 |---|---|---|
-| **Platform paneli** | `/admin` (yalnız platform yöneticisi) | Kayıtlı müşteri, bina/bölüm sayısı, sitelerin tahsilat sağlığı |
-| **Otomatikleştirme** | Finans → Gider → Otomatikleştirme | Kural listesi, 4 adımlı sihirbaz, çalıştırma geçmişi, zamanlayıcı |
-| **Artış Endeksi Tanımları** | Finans → Tanımlamalar → Artış Endeksi Tanımları | Endeksler ve dönem oranları |
-| Anasayfa | `/` | Canlı tahakkuk/tahsilat kartları |
-| Bağımsız Gelir Listesi | Finans → Gelir → Bağımsız Gelir Listesi | Motorun ürettiği fişler |
-| Detaylı Borç Listesi | Raporlar → Detaylı Borç Listesi | Mesken bazlı bakiyeler |
+| **Platform panel** | `/admin` (platform admin only) | Registered customers, building/unit counts, sites' collection health |
+| **Otomatikleştirme** (Automation) | Finans → Gider → Otomatikleştirme | Rule list, 4-step wizard, run history, scheduler |
+| **Artış Endeksi Tanımları** (Increase index definitions) | Finans → Tanımlamalar → Artış Endeksi Tanımları | Indexes and period rates |
+| Anasayfa (Home) | `/` | Live accrual/collection cards |
+| Bağımsız Gelir Listesi (Income list) | Finans → Gelir → Bağımsız Gelir Listesi | Entries generated by the engine |
+| Detaylı Borç Listesi (Detailed debt list) | Raporlar → Detaylı Borç Listesi | Per-unit balances |
 
-**Rozete bak:** `CANLI VERİ` = veritabanından okuyor. `DEMO VERİ` = eski sunum
-verisi, henüz bağlanmadı. Hangi ekranların canlı olduğu tek dosyada tanımlı:
+**Look at the badge:** `CANLI VERİ` (live data) = reading from the database. `DEMO VERİ` (demo data) = old presentation
+data, not connected yet. Which screens are live is defined in one file:
 `app/live-screens.ts`.
 
 ---
 
-## 3. Denemesi gereken akış (2 dakika)
+## 3. Flow to try (2 minutes)
 
-Sistemin ana fikri şu: **oran kurala yazılmaz, ayrı bir tanımdan okunur.**
-Bunu şöyle görürsün:
+The main idea of the system is this: **the rate is not written into the rule; it is read from a separate definition.**
+You can see it like this:
 
-1. **Finans → Tanımlamalar → Artış Endeksi Tanımları** aç, soldan `TUFE` seç.
-2. Dönem oranları tablosunda `Ağustos 2026` satırının oranını değiştir
-   (örneğin %2,2 yerine %9 yaz, "Oranı kaydet").
-3. Altta **"Değişikliğin etkisi"** paneli çıkar: *Aylık aidat* kuralının yeni
-   birikimli artışı ve yeni tutarı, ayrıca kaç dönemin eski oranla yazıldığı.
-4. **Finans → Gider → Otomatikleştirme** aç: *Aylık aidat* satırında güncel
-   tutar değişmiş olur.
+1. Open **Finans → Tanımlamalar → Artış Endeksi Tanımları** and pick `TUFE` on the left.
+2. In the period rates table, change the rate on the `Ağustos 2026` (August 2026) row
+   (for example, enter 9% instead of 2.2%, then "Oranı kaydet" (Save rate)).
+3. The **"Değişikliğin etkisi"** (Impact of the change) panel appears below: the new
+   cumulative increase and new amount of the *Aylık aidat* (monthly dues) rule, plus how many periods were written with the old rate.
+4. Open **Finans → Gider → Otomatikleştirme**: the current amount on the *Aylık aidat* row
+   has changed.
 
-Oran hiçbir kurala kopyalanmaz; tek satır değişince ona bağlı bütün kurallar
-yeni tutarı üretir.
+The rate is not copied into any rule; when a single row changes, all rules linked to it
+produce the new amount.
 
-**Diğer denenecekler:**
-- *Yeni kural* → 4 adımlı sihirbaz. Son adımda **Önizle**: hangi dönemlerin
-  yazılacağını, uygulanan artışı ve toplam tutarı gösterir. **Önizleme hiçbir
-  şey yazmaz.**
-- *Çalıştırma geçmişi* sekmesi → bir satırda **Geri al**. Fişler silinmez,
-  iptal edilir; dönem yeniden çalıştırılabilir hale gelir.
-- *Zamanlayıcı* sekmesi → sıradaki tahakkuk anları ve tetikleme mekanizması.
+**Other things to try:**
+- *Yeni kural* (New rule) → the 4-step wizard. On the last step, **Önizle** (Preview): shows which periods will be
+  written, the increase applied and the total amount. **The preview writes
+  nothing.**
+- *Çalıştırma geçmişi* (Run history) tab → **Geri al** (Reverse) on a row. Entries are not deleted,
+  they are cancelled; the period can be run again.
+- *Zamanlayıcı* (Scheduler) tab → upcoming accrual times and the trigger mechanism.
 
 ---
 
-## 4. Zamanlayıcı nasıl çalışıyor
+## 4. How the scheduler works
 
-Tahakkuk anı: **her dönemin belirlenen günü saat 03:00, Europe/Istanbul.**
+Accrual time: **the set day of each period at 03:00, Europe/Istanbul.**
 
-Bu barındırma katmanında Cloudflare Cron Trigger tanımlanamıyor, bu yüzden iki
-katman var:
+Cloudflare Cron Triggers cannot be defined in this hosting layer, so there are two
+layers:
 
-1. **Telafi taraması** — her sayfa isteğinde, tahakkuk anı geçmiş ama yazılmamış
-   dönemler sırayla kapatılır. Sunucu aylarca kapalı kalsa bile dönem atlanmaz.
-2. **Dış tetikleyici** — tam saat garantisi için. Aşağıdaki uç bir cron
-   servisinden çağrılır.
+1. **Catch-up scan** — on every page request, periods whose accrual time has passed but
+   that have not been written are closed in order. Even if the server is down for months, no period is skipped.
+2. **External trigger** — for exact timing. The endpoint below is called from a cron
+   service.
 
-Aynı dönem iki kez yazılamaz: veritabanında `(kural, dönem)` benzersiz kilidi
-fişlerle aynı atomik işlemde yazılır.
+The same period cannot be written twice: the database's `(rule, period)` unique lock
+is written in the same atomic operation as the entries.
 
-### Dış tetikleyiciyi açmak (isteğe bağlı)
+### Enabling the external trigger (optional)
 
-Gizli anahtar tanımlı değilse uç **hiç çalışmaz** (503 döner). Bu kasıtlıdır.
+If no secret key is defined, the endpoint **does not work at all** (returns 503). This is intentional.
 
 ```bash
 cp .dev.vars.example .dev.vars
 ```
 
-`.dev.vars` içine uzun, rastgele bir değer yaz:
+Write a long, random value into `.dev.vars`:
 
 ```
 TAHAKKUK_TRIGGER_SECRET=buraya-uzun-rastgele-bir-deger
 ```
 
-`npm run dev`'i yeniden başlat, sonra:
+Restart `npm run dev`, then:
 
 ```bash
 curl -X POST http://localhost:3000/api/tahakkuk/run \
   -H "x-tahakkuk-secret: buraya-uzun-rastgele-bir-deger"
 ```
 
-Önerilen cron ifadesi: `0 3 1 * *` (Europe/Istanbul).
+Suggested cron expression: `0 3 1 * *` (Europe/Istanbul).
 
-> `.dev.vars` git tarafından yok sayılır. Anahtarı repoya, ekran görüntüsüne
-> veya mesaja yazma. Üretimde bu değer platformun gizli değişken deposuna
-> girilir.
+> `.dev.vars` is ignored by git. Do not put the key in the repo, a screenshot
+> or a message. In production this value goes into the platform's secret variable
+> store.
 
 ---
 
-## 5. Testler
+## 5. Tests
 
 ```bash
-npm test     # derleme + 47 test
+npm test     # build + 47 tests
 npm run lint
 ```
 
-Beklenen: 47/47 geçer, lint temiz.
+Expected: 47/47 pass, lint clean.
 
-- `tests/accrual-engine.test.mjs` — motorun saf çekirdeği, veritabanısız:
-  saat dilimi sınırları, dönem aritmetiği, telafi listesi, mükerrer engelleme,
-  bileşik oran, yuvarlama, hedef seçimi.
-- `tests/tenant-isolation.test.mjs` — kiracı sınırı: her tabloda `site_id`,
-  daraltmasız sorgu kalmamış olması, uçların oturumdan kapsam alması, oturum
-  jetonunun ham saklanmaması.
-- `tests/d1-limits.test.mjs` — D1'in 100 bağlı parametre tavanı ve toplu
-  yazmaların parçalanması.
-- `tests/rendered-html.test.mjs` — oturum kapısı (yetkisiz istek panele
-  giremez) ve giriş ekranının render'ı.
+- `tests/accrual-engine.test.mjs` — the engine's pure core, without a database:
+  time-zone boundaries, period arithmetic, catch-up list, double-billing prevention,
+  compound rate, rounding, target selection.
+- `tests/tenant-isolation.test.mjs` — tenant boundary: `site_id` on every table,
+  no unscoped query remaining, endpoints taking scope from the session, session
+  tokens not stored raw.
+- `tests/d1-limits.test.mjs` — D1's 100 bound-parameter ceiling and splitting of bulk
+  writes.
+- `tests/rendered-html.test.mjs` — the session gate (an unauthorized request cannot
+  enter the panel) and rendering of the login screen.
 
-**Kapsam boşluğu:** panel oturum istediği ve Node test ortamında D1 olmadığı
-için ~90 ekranın HTML çıktısı artık doğrulanamıyor. Eskiden bu testler ekran
-içeriğine bakıyordu; şimdi yerine oturum kapısı doğrulanıyor. Gerçek ekran
-kapsamı için Miniflare destekli entegrasyon testi gerekir — açık iş.
+**Coverage gap:** because the panel requires a session and the Node test environment has no D1,
+the HTML output of the ~90 screens can no longer be verified. These tests used to look at
+screen content; now the session gate is verified instead. Real screen
+coverage requires a Miniflare-backed integration test — an open task.
 
-`npx tsc --noEmit` çalıştırırsan `cloudflare:workers`, `Fetcher`, `D1Database`
-için üç uyarı görürsün. Bunlar şablondan gelen eski uyarılardır, yeni hata
-değildir.
+If you run `npx tsc --noEmit`, you will see three warnings for `cloudflare:workers`, `Fetcher`, `D1Database`.
+These are old warnings from the template, not new
+errors.
 
 ---
 
-## 6. Sıfırdan başlamak
+## 6. Starting from scratch
 
-Yerel veritabanını silip baştan kurmak için:
+To delete the local database and set it up again:
 
 ```bash
 rm -rf .wrangler/state/v3/d1
 npm run dev
 ```
 
-Windows PowerShell'de:
+In Windows PowerShell:
 
 ```powershell
 Remove-Item -Recurse -Force .wrangler\state\v3\d1
@@ -222,36 +222,36 @@ npm run dev
 
 ---
 
-## Yayınlamadan önce okunması gereken
+## Read before publishing
 
-Bu pakette `.openai/hosting.json` içindeki `project_id` alanı **kasıtlı olarak
-boş bırakılmıştır.**
+In this package, the `project_id` field in `.openai/hosting.json` has been **intentionally
+left empty.**
 
-Orijinal depoda bu alan yayında olan gerçek Site360 projesini işaret ediyor.
-Paketi olduğu gibi alıp yayınlarsan canlı siteyi geri alınamaz biçimde
-değiştirmiş olursun. Bu yüzden alan boşaltıldı: yerel geliştirme için gerekmiyor,
-yalnızca yayınlama için gerekiyor.
+In the original repository this field points to the real Site360 project that is live.
+If you take the package as is and publish it, you would irreversibly change the live site.
+That is why the field was cleared: it is not needed for local development,
+only for publishing.
 
-Yayınlamak istediğinde iki seçeneğin var:
+When you want to publish, you have two options:
 
-- **Kendi test projen** — kendi Sites projenin `project_id` değerini yaz.
-- **Canlı Site360** — proje sahibinden gerçek `project_id` değerini iste ve
-  yayınlamadan önce onunla teyitleş.
+- **Your own test project** — enter your own Sites project's `project_id` value.
+- **Live Site360** — ask the project owner for the real `project_id` value and
+  confirm with them before publishing.
 
-Ayrıca `"d1": "DB"` alanı, tahakkuk motorunun veritabanı bağlantısını talep
-eder. İlk yayında platformun bu bağlantıyı sağlaması ve `drizzle/` altındaki
-migration'ı uygulaması gerekir.
+Also, the `"d1": "DB"` field requests the accrual engine's database binding.
+On the first publish, the platform must provide this binding and apply the
+migration under `drizzle/`.
 
 ---
 
-## Yardım
+## Help
 
-Depoda `CLAUDE.md` (mimari + değişmezler) ve `README.md` → "Periyodik Tahakkuk
-Motoru" bölümü (tam davranış, API uçları, veri modeli) var.
+The repository has `CLAUDE.md` (architecture + invariants) and the `README.md` → "Periodic accrual engine"
+section (full behaviour, API endpoints, data model).
 
-Claude Code'a sorabileceklerin:
+Things you can ask Claude Code:
 
-- *"CLAUDE.md ve README'yi oku, tahakkuk motorunun nasıl çalıştığını anlat."*
-- *"npm test çalıştır ve sonucu özetle."*
-- *"Yeni bir artış endeksi türü nasıl eklerim?"*
-- *"Şu ekranı da canlı veriye bağla."*
+- *"Read CLAUDE.md and the README, and explain how the accrual engine works."*
+- *"Run npm test and summarize the result."*
+- *"How do I add a new type of increase index?"*
+- *"Connect this screen to live data too."*
