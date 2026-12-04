@@ -1,5 +1,7 @@
 # Site360: multi-tenant property management SaaS
 
+> 🇹🇷 **Türkçe sürüm:** Bu projenin Türkçe belgeli hâli [Releases → Türkçe sürüm](https://github.com/VMG-Emjan/erp-site360/releases/tag/turkce) altında. *(A Turkish-language edition is available under Releases.)*
+
 Site360 is a management panel for residential complexes and apartment buildings. One deployment serves many sites, and each site's managers see only their own data. It runs on [vinext](https://github.com/cloudflare/vinext) (a Next.js-compatible App Router on Vite) on Cloudflare Workers, with Cloudflare D1 and Drizzle ORM.
 
 <!-- TODO: add screenshot / demo GIF here -->
