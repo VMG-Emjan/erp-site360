@@ -24,6 +24,10 @@ It bills recurring dues indexed to inflation, never twice for the same period, o
 
 <img src="docs/assets/hero.svg" alt="A site manager signs in with a session cookie; the Site360 Worker scopes every query to that site and runs the periodic accrual engine; data lives in Cloudflare D1 with site_id on every tenant row. Results: dues indexed to CPI, no double billing, 20 live screens of 93." width="1000" />
 
+<img src="docs/assets/readme/screen-panel.jpg" alt="The Site360 site manager home page with accrued income, unpaid receivables, a six-month income and expense chart and cash balances." width="800" />
+
+<sub>Real screen: the site manager panel running locally, in its presentation mode with demo figures.</sub>
+
 <sub>One deployment serves many sites; the tenant always comes from the server-side session.</sub>
 
 </div>
