@@ -15,6 +15,7 @@ It bills recurring dues indexed to inflation, never twice for the same period, o
 [![Cloudflare Workers + D1](https://img.shields.io/badge/Cloudflare-Workers%20%2B%20D1-f38020?style=flat-square&logo=cloudflare&logoColor=white)](docs/architecture.md)
 [![Drizzle ORM](https://img.shields.io/badge/Drizzle%20ORM-0.45-c5f74f?style=flat-square)](db/schema.ts)
 [![Tests](https://img.shields.io/badge/tests-48%20passing-2ea44f?style=flat-square)](docs/testing.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
 
 <sub>**English** · [Türkçe sürüm (Releases)](https://github.com/VMG-Emjan/erp-site360/releases/tag/turkce)</sub>
 
@@ -148,6 +149,27 @@ runs the catch-up scan and passes one data package to the client SPA (`app/Site3
 
 Full list in [status and limitations](docs/limitations.md).
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org) (application pending — current releases are unsigned).
+
+Note: Site360 is a web application deployed to Cloudflare Workers. It ships no installable Windows binary, so there is currently nothing to sign.
+
+- Committers and reviewers: [VMG-Emjan](https://github.com/VMG-Emjan)
+- Approvers: [VMG-Emjan](https://github.com/VMG-Emjan)
+
+### Privacy policy
+
+This program is a hosted web service, so it necessarily transfers data over the network. Every outbound connection made by the code in this repository:
+
+| Connection | When | Data |
+|---|---|---|
+| Browser → the Site360 deployment on Cloudflare Workers | Every page view and API call | Login e-mail and password (sent once at login, stored only as a PBKDF2 hash), session cookie, and the tenant's site, unit, dues and collection data you enter |
+| Worker → Cloudflare D1 database (same Cloudflare account) | Every API call that reads or writes data | The same tenant data, stored in D1 |
+| External scheduler → `/api/tahakkuk/run` (optional, operator-configured) | Only if the operator sets one up | A shared secret header; no personal data |
+
+The app loads no third-party scripts, fonts, analytics or trackers, and sends no e-mail or SMS. The hosting platform may add its own sign-in layer (see `app/chatgpt-auth.ts`), in which case that platform receives your user ID, e-mail and name. Cloudflare processes all traffic: [Cloudflare privacy policy](https://www.cloudflare.com/privacypolicy/).
+
 ## Documentation
 
 | Page | Contents |
@@ -161,3 +183,5 @@ Full list in [status and limitations](docs/limitations.md).
 | [KURULUM.md](KURULUM.md) | Step-by-step setup guide and a 2-minute walkthrough |
 | [TASLAK_YAPI.md](TASLAK_YAPI.md) | Architecture overview, screen map, data model |
 | [CLAUDE.md](CLAUDE.md) | Invariants and pitfalls for contributors and AI coding agents |
+| [Code signing policy](#code-signing-policy) | Signing status, team roles, privacy policy |
+| [License](LICENSE) | MIT |
