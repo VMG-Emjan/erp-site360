@@ -9,6 +9,7 @@
 A multi-tenant management SaaS for residential complexes and apartment buildings.<br />
 It bills recurring dues indexed to inflation, never twice for the same period, on Cloudflare Workers and D1.
 
+[![CI](https://github.com/VMG-Emjan/erp-site360/actions/workflows/ci.yml/badge.svg)](https://github.com/VMG-Emjan/erp-site360/actions/workflows/ci.yml)
 [![Node.js 22.13+](https://img.shields.io/badge/Node.js-22.13%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)](package.json)
 [![React 19](https://img.shields.io/badge/React-19.2-61dafb?style=flat-square&logo=react&logoColor=black)](package.json)
 [![TypeScript 5.9](https://img.shields.io/badge/TypeScript-5.9-3178c6?style=flat-square&logo=typescript&logoColor=white)](package.json)
@@ -137,6 +138,7 @@ runs the catch-up scan and passes one data package to the client SPA (`app/Site3
 ## Quality
 
 - **48 tests in 5 files**, all passing with `npm test` (build, then `node --test tests/*.test.mjs`): accrual engine, rendered HTML and redirects, tenant isolation, D1 parameter limits, password hash compatibility.
+- **Continuous integration**: [GitHub Actions](https://github.com/VMG-Emjan/erp-site360/actions/workflows/ci.yml) runs `npm ci`, the linter, the production build and all tests on Node.js 22 for every push and pull request to `main`. It uses no secrets and deploys nothing.
 - **Tenant isolation is checked by tests**: every tenant table has `site_id`, `service.ts` is scanned for unscoped queries, and session tokens are never stored raw.
 - **Passwords** use PBKDF2-SHA256 with 210,000 iterations and a per-user salt; sessions are `HttpOnly; Secure; SameSite=Lax` cookies whose token is stored only as a SHA-256 digest.
 - **Known test gap**: the rendered content of the ~90 panel screens is not covered; it needs a Miniflare-backed integration test. [Test details →](docs/testing.md)
@@ -154,6 +156,8 @@ Full list in [status and limitations](docs/limitations.md).
 Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org) (application pending — current releases are unsigned).
 
 Note: Site360 is a web application deployed to Cloudflare Workers. It ships no installable Windows binary, so there is currently nothing to sign.
+
+Every push and pull request to `main` is linted, built and tested in [GitHub Actions](https://github.com/VMG-Emjan/erp-site360/actions/workflows/ci.yml) from the public source. The workflow uses no secrets and has no deploy or signing step.
 
 - Committers and reviewers: [VMG-Emjan](https://github.com/VMG-Emjan)
 - Approvers: [VMG-Emjan](https://github.com/VMG-Emjan)

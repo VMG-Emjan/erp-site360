@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Lint, build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # vite.config.ts imports .openai/hosting.json, which is not committed because
+      # in a real deployment it points to the live Sites project. CI uses the local
+      # development value from docs/setup.md: no project_id (nothing can be
+      # published) and the D1 binding name "DB". It holds no secret.
+      - name: Create local hosting config
+        run: |
+          mkdir -p .openai
+          echo '{ "project_id": "", "d1": "DB" }' > .openai/hosting.json
+
+      - name: Lint
+        run: npm run lint
+
+      # npm test runs the production build (vinext build) and then
+      # node --test tests/*.test.mjs, so the build is verified here as well.
+      # No Cloudflare credentials are needed; nothing is deployed.
+      - name: Build and test
+        run: npm test

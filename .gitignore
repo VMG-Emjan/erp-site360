@@ -48,3 +48,6 @@ yarn-error.log*
 tsconfig.tsbuildinfo
 *.tsbuildinfo
 __pycache__/
+
+# local hosting config (created per machine, see docs/setup.md)
+.openai/
