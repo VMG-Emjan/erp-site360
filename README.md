@@ -151,21 +151,15 @@ runs the catch-up scan and passes one data package to the client SPA (`app/Site3
 
 Full list in [status and limitations](docs/limitations.md).
 
-## Code signing policy
+## Privacy policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/) (application pending). Site360 is a web app on Cloudflare Workers and ships no binary, so nothing is signed at the moment. Team roles, release process and privacy: see the [code signing policy](CODE_SIGNING_POLICY.md).
-
-İmzalama politikası: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md)
-
-### Privacy policy
-
-The browser talks only to the Site360 deployment on Cloudflare Workers, which stores data in Cloudflare D1. No third-party scripts, fonts, analytics, e-mail or SMS. Every connection, with what is sent: [CODE_SIGNING_POLICY.md#privacy-policy](CODE_SIGNING_POLICY.md#privacy-policy).
+The browser talks only to the Site360 deployment on Cloudflare Workers, which stores data in Cloudflare D1. No third-party scripts, fonts, analytics, e-mail or SMS. Every connection, with what is sent: [PRIVACY.md](PRIVACY.md).
 
 ## Documentation
 
 | Page | Contents |
 |---|---|
-| [Code signing policy / İmzalama politikası](CODE_SIGNING_POLICY.md) | What is signed, team roles, release process, privacy policy |
+| [Privacy policy / Gizlilik politikası](PRIVACY.md) | Every connection and what is sent |
 | [Features](docs/features.md) | Overview, authentication and multi-tenancy, admin panel, accrual engine, live screens |
 | [Architecture](docs/architecture.md) | Request and accrual flow, data model, engineering notes, tech stack, project structure |
 | [Setup](docs/setup.md) | Local development, first admin, scheduler, database reset, scripts |
